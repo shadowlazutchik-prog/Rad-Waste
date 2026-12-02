@@ -1631,7 +1631,11 @@
         const MAP_ROWS = 7, MAP_COLS = 10;
 
         // ===== КАРТА: общее состояние во внешнем хранилище =====
-        const MAP_STORE_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a237b227ce5a40';
+        // Общее хранилище карты. MantleDB: без регистрации и ключей, CORS открыт,
+        // каждому пути — один JSON, запись перезаписывается POST/PATCH.
+        // Прежний сервис (api.restful-api.dev) давал всего 50 запросов в сутки,
+        // поэтому сюда больше не ходим.
+        const MAP_STORE_URL = 'https://mantledb.sh/v2/rad-waste-sector-7/map';
         const MAP_FILE = 'map.json';       // резервная копия рядом с index.html
         const MAP_SAVER = 'map-save.php';  // локальный серверный скрипт (если есть PHP)
         const MAP_LS_KEY = 'waste_map_state_v1';
@@ -1693,7 +1697,10 @@
             if (!r || !r.ok) return null;
             let data = null;
             try { data = await r.json(); } catch (e) { return null; }
-            const m = codesToMap(data && data.data && data.data.codes);
+            // MantleDB отдаёт сам объект карты; на всякий случай понимаем и
+            // старый формат, где карта лежала во вложенном поле data.
+            const payload = (data && data.codes) ? data : (data && data.data);
+            const m = codesToMap(payload && payload.codes);
             return validMap(m) ? m : null;
         }
 
@@ -1701,38 +1708,42 @@
 
         async function saveMapToStore(codes) {
             const data = { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: codes };
-            const base = { headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
+            const body = JSON.stringify(data);
 
-            // Основной способ — PATCH: меняет только нашу карту, остальное не трогает.
+            // POST в MantleDB полностью перезаписывает запись по пути.
             let res;
             try {
-                res = await fetch(MAP_STORE_URL, Object.assign({
-                    method: 'PATCH',
-                    body: JSON.stringify({ data: data })
-                }, base));
+                res = await fetch(MAP_STORE_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: body,
+                    cache: 'no-store'
+                });
             } catch (e) {
-                // Сеть/блокировка сторонних запросов
                 throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
             }
             if (res.ok) return true;
-            let why = 'PATCH ' + res.status;
-            try { why += ' ' + (await res.text()).slice(0, 80); } catch (e) {}
-            lastSaveError = why;
+            lastSaveError = 'POST ' + res.status;
+            try { lastSaveError += ' ' + (await res.text()).slice(0, 80); } catch (e) {}
 
-            // PATCH не принят — пробуем PUT, он перезаписывает запись целиком
-            let res2;
-            try {
-                res2 = await fetch(MAP_STORE_URL, Object.assign({
-                    method: 'PUT',
-                    body: JSON.stringify({ name: 'rad-waste-map', data: data })
-                }, base));
-            } catch (e) {
-                throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
+            // POST не прошёл — пробуем PATCH (слияние) и PUT (замена)
+            for (const method of ['PATCH', 'PUT']) {
+                let r2;
+                try {
+                    r2 = await fetch(MAP_STORE_URL, {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: body,
+                        cache: 'no-store'
+                    });
+                } catch (e) {
+                    throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
+                }
+                if (r2.ok) return true;
+                lastSaveError += '; ' + method + ' ' + r2.status;
+                try { lastSaveError += ' ' + (await r2.text()).slice(0, 60); } catch (e) {}
             }
-            if (res2.ok) return true;
-            let why2 = 'PUT ' + res2.status;
-            try { why2 += ' ' + (await res2.text()).slice(0, 80); } catch (e) {}
-            throw new Error(lastSaveError + '; ' + why2);
+            throw new Error(lastSaveError);
         }
 
         // ---------- Резервная копия на своём сервере (если рядом есть PHP) ----------
