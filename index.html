@@ -1681,22 +1681,34 @@
         }
 
         async function saveMapToStore(codes) {
-            const body = JSON.stringify({
-                data: { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: codes }
-            });
-            let r;
+            const data = { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: codes };
+            const base = { headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
+
+            // Основной способ — PATCH: меняет только нашу карту, остальное не трогает.
+            let res;
             try {
-                r = await fetch(MAP_STORE_URL, {
+                res = await fetch(MAP_STORE_URL, Object.assign({
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: body,
-                    cache: 'no-store'
-                });
+                    body: JSON.stringify({ data: data })
+                }, base));
             } catch (e) {
-                throw new Error('хранилище недоступно');
+                // Сеть/блокировка сторонних запросов
+                throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
             }
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return true;
+            if (res.ok) return true;
+
+            // PATCH не принят — пробуем PUT, он перезаписывает запись целиком
+            let res2;
+            try {
+                res2 = await fetch(MAP_STORE_URL, Object.assign({
+                    method: 'PUT',
+                    body: JSON.stringify({ name: 'rad-waste-map', data: data })
+                }, base));
+            } catch (e) {
+                throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
+            }
+            if (res2.ok) return true;
+            throw new Error('хранилище ответило ' + res.status + ' / ' + res2.status);
         }
 
         // ---------- Резервная копия на своём сервере (если рядом есть PHP) ----------
@@ -1820,7 +1832,7 @@
 
         // Подсветка рамки кнопки: зелёная при успехе, красная при ошибке.
         // Через 2 секунды рамка возвращается к обычному виду.
-        function flashSaveResult(ok) {
+        function flashSaveResult(ok, reason) {
             const btn = document.getElementById('mapSaveBtn');
             if (!btn) return;
             clearTimeout(saveResetTimer);
@@ -1829,7 +1841,7 @@
             btn.classList.add(ok ? 'ok' : 'fail');
             btn.title = ok
                 ? 'Карта сохранена в общем хранилище'
-                : 'Сохранить не удалось — проверьте связь и попробуйте ещё раз';
+                : 'Сохранить не удалось' + (reason ? ': ' + reason : ' — проверьте связь');
             saveResetTimer = setTimeout(() => {
                 btn.classList.remove('ok', 'fail');
                 saveResetTimer = null;
@@ -1844,12 +1856,17 @@
             playSound('card');   // короткий отклик на нажатие
 
             let ok = false;
+            let reason = '';
             try {
                 // Свежая карта из хранилища + только наши правки сверху,
-                // чтобы одновременные изменения в других браузерах не потерялись
+                // чтобы одновременные изменения в других браузерах не потерялись.
+                // Чтение необязательно: если оно не удалось, сохраняем свою карту.
+                let merged = mapState.slice();
                 const fresh = await loadMapFromStore();
-                const merged = fresh ? fresh.slice() : mapState.slice();
-                pendingEdits.forEach((terrain, i) => { merged[i] = terrain; });
+                if (fresh) {
+                    merged = fresh.slice();
+                    pendingEdits.forEach((terrain, i) => { merged[i] = terrain; });
+                }
 
                 await saveMapToStore(mapToCodesOf(merged));
                 pendingEdits.clear();
@@ -1861,7 +1878,10 @@
                 }
                 storeMapLocal(true);
             } catch (e) {
+                reason = (e && e.message) ? e.message : String(e);
                 storeMapLocal(false);
+                // Пишем причину в консоль: по ней видно, что именно мешает
+                console.warn('Карта не сохранена:', reason);
             }
 
             mapSaving = false;
@@ -1869,7 +1889,7 @@
                 btn.disabled = false;
                 if (ok) btn.title = 'Записать текущую карту в общее хранилище';
             }
-            flashSaveResult(ok);
+            flashSaveResult(ok, reason);
         }
 
         function initSaveButton() {
