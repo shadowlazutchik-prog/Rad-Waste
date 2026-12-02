@@ -1567,10 +1567,12 @@
 
         const MAP_ROWS = 7, MAP_COLS = 10;
 
-        // ===== КАРТА: состояние, выбор типа и сохранение в map.json =====
-        const MAP_FILE = 'map.json';       // внешний файл рядом с index.html
-        const MAP_SAVER = 'map-save.php';  // крошечный серверный скрипт, пишущий файл
+        // ===== КАРТА: общее состояние во внешнем хранилище =====
+        const MAP_STORE_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a237b227ce5a40';
+        const MAP_FILE = 'map.json';       // резервная копия рядом с index.html
+        const MAP_SAVER = 'map-save.php';  // локальный серверный скрипт (если есть PHP)
         const MAP_LS_KEY = 'waste_map_state_v1';
+        const MAP_POLL_MS = 20000;         // как часто проверять, не изменил ли кто-то карту
 
         // Текущая карта: MAP_ROWS*MAP_COLS названий типов
         let mapState = [];
@@ -1578,11 +1580,20 @@
         // Выбранный тип: клик по легенде задаёт его, клик по гексу — применяет
         let brushTerrain = null;
 
+        // Что именно поменял этот браузер и ещё не отправлено в хранилище.
+        // Перед записью накладываем эти правки на свежую карту из хранилища,
+        // чтобы одновременные изменения в разных гексах не затирали друг друга.
+        let pendingEdits = new Map();
+
         // ---------- Коды карты ----------
         // Внешний файл хранит строку вида "12345678…": один символ base-36 на гекс,
         // где 1 — первый тип из terrains, 2 — второй и т.д. (0 и 9 не используются).
         function mapToCodes() {
-            return mapState.map(t => (terrains.indexOf(t) + 1).toString(36)).join('');
+            return mapToCodesOf(mapState);
+        }
+
+        function mapToCodesOf(list) {
+            return list.map(t => (terrains.indexOf(t) + 1).toString(36)).join('');
         }
 
         function codesToMap(codes) {
@@ -1604,9 +1615,46 @@
                 () => terrains[Math.floor(Math.random() * terrains.length)]);
         }
 
-        // ---------- Сеть ----------
-        // Статический сайт на GitHub Pages отдаёт map.json на чтение, но записать
-        // файл на сервер из браузера нельзя — для этого рядом лежит map-save.php.
+        // ---------- Внешнее хранилище ----------
+        // Карта лежит не в файле сайта, а в общем хранилище с CORS, поэтому
+        // изменение, сделанное в одном браузере, видят все остальные.
+        // Запись идёт через PATCH: сервис сохраняет data целиком, не трогая
+        // остальные поля записи. Отдаёт он только карту, без метки времени,
+        // поэтому «изменилось ли что-то» решаем сравнением самих кодов.
+        async function loadMapFromStore() {
+            let r;
+            try {
+                r = await fetch(MAP_STORE_URL + '?t=' + Date.now(), { cache: 'no-store' });
+            } catch (e) {
+                return null;
+            }
+            if (!r || !r.ok) return null;
+            let data = null;
+            try { data = await r.json(); } catch (e) { return null; }
+            const m = codesToMap(data && data.data && data.data.codes);
+            return validMap(m) ? m : null;
+        }
+
+        async function saveMapToStore(codes) {
+            const body = JSON.stringify({
+                data: { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: codes }
+            });
+            let r;
+            try {
+                r = await fetch(MAP_STORE_URL, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: body,
+                    cache: 'no-store'
+                });
+            } catch (e) {
+                throw new Error('хранилище недоступно');
+            }
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return true;
+        }
+
+        // ---------- Резервная копия на своём сервере (если рядом есть PHP) ----------
         async function loadMapFromFile() {
             let r;
             try {
@@ -1700,6 +1748,7 @@
             // Выбран тип — заменяем гекс на него
             if (brushTerrain && mapState[i] !== brushTerrain) {
                 mapState[i] = brushTerrain;
+                pendingEdits.set(i, brushTerrain);
                 paintHex(hexEl, brushTerrain);
                 selectHex(hexEl, brushTerrain, r, c); // внутри играет звук
                 saveMapSoon();
@@ -1710,28 +1759,41 @@
         }
 
         // ---------- Автосохранение ----------
-        // Каждая правка сразу уходит в файл; частые клики склеиваются в одну запись.
+        // Каждая правка сразу уходит в общее хранилище; частые клики склеиваются
+        // в одну запись, чтобы не дёргать сервис десятки раз подряд.
         let mapSaveTimer = null;
         let mapSaving = false;
         let mapSavePending = false;
 
         function saveMapSoon() {
-            storeMapLocal(false); // мгновенная копия в браузере, ещё не в файле
+            storeMapLocal(false); // мгновенная копия в браузере, ещё не в хранилище
             clearTimeout(mapSaveTimer);
             mapSaveTimer = setTimeout(saveMapNow, 250);
         }
 
         async function saveMapNow() {
+            mapSaveTimer = null;
             if (mapSaving) { mapSavePending = true; return; }
             mapSaving = true;
             mapSavePending = false;
             let ok = false;
             try {
-                await saveMapToFile(mapToCodes());
+                // Свежая карта из хранилища + только наши правки сверху
+                const fresh = await loadMapFromStore();
+                const merged = fresh ? fresh.slice() : mapState.slice();
+                pendingEdits.forEach((terrain, i) => { merged[i] = terrain; });
+
+                await saveMapToStore(mapToCodesOf(merged));
+                pendingEdits.clear();
+
+                if (merged.some((t, i) => t !== mapState[i])) {
+                    mapState = merged;
+                    renderMap();
+                }
                 ok = true;
             } catch (e) {
-                // Тихо: при открытии файла напрямую с диска запись невозможна,
-                // карта в этом случае живёт в памяти браузера и никуда не девается.
+                // Тихо: без сети карта живёт в памяти браузера и запишется,
+                // как только связь появится (при следующей правке).
             }
             storeMapLocal(ok);
             mapSaving = false;
@@ -1740,18 +1802,30 @@
 
         // Сохранить прямо сейчас, не дожидаясь таймера (перед закрытием страницы)
         function flushMapSave() {
-            if (!mapSaveTimer) return;
+            if (!mapSaveTimer && !pendingEdits.size) return;
             clearTimeout(mapSaveTimer);
             mapSaveTimer = null;
             try {
-                fetch(MAP_SAVER, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: mapToCodes() }),
+                fetch(MAP_STORE_URL, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: mapToCodes() } }),
                     cache: 'no-store',
                     keepalive: true
                 });
             } catch (e) {}
+        }
+
+        // ---------- Опрос общих изменений ----------
+        // Если карту поменяли в другом браузере, подхватываем её без перезагрузки.
+        async function pollMapStore() {
+            if (mapSaving || mapSaveTimer || pendingEdits.size) return; // свои правки ещё не ушли
+            const shared = await loadMapFromStore();
+            if (!shared) return;
+            if (mapToCodesOf(shared) === mapToCodes()) return; // ничего нового
+            mapState = shared;
+            storeMapLocal(true);
+            renderMap();
         }
 
         // ---------- Выбор типа в легенде ----------
@@ -1769,37 +1843,39 @@
         }
 
         // ---------- Загрузка при старте ----------
-        // Приоритет: map.json (общая карта для всех) → память браузера → новая случайная.
+        // Приоритет: общее хранилище → локальная копия на сервере (если есть PHP)
+        // → память браузера → новая случайная карта.
         async function bootMap() {
             initMapTools();
 
-            const fromFile = await loadMapFromFile();
             const local = savedMapLocal();
+            let shared = await loadMapFromStore();
+            if (!shared) shared = await loadMapFromFile();
 
-            if (local && !local.saved) {
-                // прошлую правку не удалось записать в файл — она важнее файла
-                mapState = local.map;
-            } else if (fromFile) {
-                mapState = fromFile;
+            if (shared) {
+                mapState = shared;
                 storeMapLocal(true);
             } else if (local) {
-                mapState = local.map;
+                mapState = local.map;          // в том числе несохранённая прошлая правка
             } else {
                 mapState = randomMap();
             }
 
             renderMap();
 
-            // Файла нет или в нём нет нашей карты — создаём/обновляем его (сервер с PHP)
-            if (!fromFile || (local && !local.saved)) saveMapSoon();
+            // В хранилище карты ещё нет (или своя правка не сохранилась) — публикуем
+            if (!shared || (local && !local.saved)) saveMapSoon();
+
+            setInterval(pollMapStore, MAP_POLL_MS);
+            // Вернулись на вкладку — сразу проверяем, не изменилось ли что-то
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') pollMapStore();
+            });
         }
 
         bootMap();
 
         window.addEventListener('pagehide', flushMapSave);
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') flushMapSave();
-        });
 
         function selectHex(hexEl, terrain, r, c) {
             playSound('hex');
