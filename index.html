@@ -301,6 +301,49 @@
             max-width: 380px;
         }
 
+        /* Кнопка сохранения карты на месте прежнего заголовка «ЛЕГЕНДА» */
+        .map-save-btn {
+            display: block;
+            width: 100%;
+            margin: 0 0 16px;
+            padding: 12px 10px;
+            background: #111;
+            color: var(--text-main);
+            border: 3px solid var(--border-color);
+            font-family: 'VT323', monospace;
+            font-size: 20px;
+            line-height: 1.2;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: border-color 0.25s, color 0.25s, background 0.15s;
+        }
+
+        .map-save-btn:hover {
+            background: #1c1b16;
+            border-color: var(--text-main);
+        }
+
+        .map-save-btn:active { transform: translateY(1px); }
+
+        /* Результат сохранения: подсветка рамки на 2 секунды */
+        .map-save-btn.ok {
+            border-color: #5fbf5f;
+            color: #9ee69e;
+            background: rgba(95, 191, 95, 0.1);
+        }
+
+        .map-save-btn.fail {
+            border-color: #d04040;
+            color: #ff9c9c;
+            background: rgba(208, 64, 64, 0.1);
+        }
+
+        .map-save-btn[disabled] { cursor: default; opacity: 0.75; }
+
+        @media (max-width: 520px) {
+            .map-save-btn { font-size: 17px; padding: 10px 8px; }
+        }
+
         .legend-item {
             display: flex;
             align-items: center;
@@ -1268,7 +1311,10 @@
                         <p>Кликните по гексу карты, чтобы получить сведения о местности.</p>
                     </div>
 
-                    <h3 style="margin-bottom: 15px; color: var(--text-main);">ЛЕГЕНДА</h3>
+                    <button type="button" class="map-save-btn" id="mapSaveBtn"
+                            title="Записать текущую карту в общее хранилище">
+                        <span class="map-save-btn-label">💾 Сохранить изменения на карте</span>
+                    </button>
                     <div class="legend-list" id="legendList">
                         <button type="button" class="legend-item" data-terrain="swamp">
                             <div class="legend-hex"><img src="Hexes/swamp.webp" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
@@ -1572,7 +1618,6 @@
         const MAP_FILE = 'map.json';       // резервная копия рядом с index.html
         const MAP_SAVER = 'map-save.php';  // локальный серверный скрипт (если есть PHP)
         const MAP_LS_KEY = 'waste_map_state_v1';
-        const MAP_POLL_MS = 20000;         // как часто проверять, не изменил ли кто-то карту
 
         // Текущая карта: MAP_ROWS*MAP_COLS названий типов
         let mapState = [];
@@ -1751,81 +1796,87 @@
                 pendingEdits.set(i, brushTerrain);
                 paintHex(hexEl, brushTerrain);
                 selectHex(hexEl, brushTerrain, r, c); // внутри играет звук
-                saveMapSoon();
+                // В хранилище ничего не пишем: это делает кнопка сохранения
+                storeMapLocal(false);   // черновик переживёт перезагрузку страницы
+                markMapUnsaved();
                 return;
             }
             // Иначе (или если тип уже такой) — просто показываем сведения
             selectHex(hexEl, mapState[i], r, c);
         }
 
-        // ---------- Автосохранение ----------
-        // Каждая правка сразу уходит в общее хранилище; частые клики склеиваются
-        // в одну запись, чтобы не дёргать сервис десятки раз подряд.
-        let mapSaveTimer = null;
+        // ---------- Сохранение по кнопке ----------
+        // Карта уходит в общее хранилище только когда нажата кнопка
+        // «Сохранить изменения на карте». До этого правки лежат в браузере.
         let mapSaving = false;
-        let mapSavePending = false;
+        let saveResetTimer = null;
 
-        function saveMapSoon() {
-            storeMapLocal(false); // мгновенная копия в браузере, ещё не в хранилище
-            clearTimeout(mapSaveTimer);
-            mapSaveTimer = setTimeout(saveMapNow, 250);
+        function markMapUnsaved() {
+            const btn = document.getElementById('mapSaveBtn');
+            if (!btn) return;
+            btn.classList.remove('ok', 'fail');
+            btn.title = 'Есть несохранённые изменения — нажмите, чтобы записать карту';
         }
 
-        async function saveMapNow() {
-            mapSaveTimer = null;
-            if (mapSaving) { mapSavePending = true; return; }
+        // Подсветка рамки кнопки: зелёная при успехе, красная при ошибке.
+        // Через 2 секунды рамка возвращается к обычному виду.
+        function flashSaveResult(ok) {
+            const btn = document.getElementById('mapSaveBtn');
+            if (!btn) return;
+            clearTimeout(saveResetTimer);
+            btn.classList.remove('ok', 'fail');
+            // перезапуск анимации не нужен: класс ставится после снятия
+            btn.classList.add(ok ? 'ok' : 'fail');
+            btn.title = ok
+                ? 'Карта сохранена в общем хранилище'
+                : 'Сохранить не удалось — проверьте связь и попробуйте ещё раз';
+            saveResetTimer = setTimeout(() => {
+                btn.classList.remove('ok', 'fail');
+                saveResetTimer = null;
+            }, 2000);
+        }
+
+        async function saveMapFromButton() {
+            const btn = document.getElementById('mapSaveBtn');
+            if (mapSaving) return;
             mapSaving = true;
-            mapSavePending = false;
+            if (btn) { btn.disabled = true; btn.classList.remove('ok', 'fail'); }
+            playSound('card');   // короткий отклик на нажатие
+
             let ok = false;
             try {
-                // Свежая карта из хранилища + только наши правки сверху
+                // Свежая карта из хранилища + только наши правки сверху,
+                // чтобы одновременные изменения в других браузерах не потерялись
                 const fresh = await loadMapFromStore();
                 const merged = fresh ? fresh.slice() : mapState.slice();
                 pendingEdits.forEach((terrain, i) => { merged[i] = terrain; });
 
                 await saveMapToStore(mapToCodesOf(merged));
                 pendingEdits.clear();
+                ok = true;
 
                 if (merged.some((t, i) => t !== mapState[i])) {
                     mapState = merged;
                     renderMap();
                 }
-                ok = true;
+                storeMapLocal(true);
             } catch (e) {
-                // Тихо: без сети карта живёт в памяти браузера и запишется,
-                // как только связь появится (при следующей правке).
+                storeMapLocal(false);
             }
-            storeMapLocal(ok);
+
             mapSaving = false;
-            if (mapSavePending) saveMapNow();
+            if (btn) {
+                btn.disabled = false;
+                if (ok) btn.title = 'Записать текущую карту в общее хранилище';
+            }
+            flashSaveResult(ok);
         }
 
-        // Сохранить прямо сейчас, не дожидаясь таймера (перед закрытием страницы)
-        function flushMapSave() {
-            if (!mapSaveTimer && !pendingEdits.size) return;
-            clearTimeout(mapSaveTimer);
-            mapSaveTimer = null;
-            try {
-                fetch(MAP_STORE_URL, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ data: { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: mapToCodes() } }),
-                    cache: 'no-store',
-                    keepalive: true
-                });
-            } catch (e) {}
-        }
-
-        // ---------- Опрос общих изменений ----------
-        // Если карту поменяли в другом браузере, подхватываем её без перезагрузки.
-        async function pollMapStore() {
-            if (mapSaving || mapSaveTimer || pendingEdits.size) return; // свои правки ещё не ушли
-            const shared = await loadMapFromStore();
-            if (!shared) return;
-            if (mapToCodesOf(shared) === mapToCodes()) return; // ничего нового
-            mapState = shared;
-            storeMapLocal(true);
-            renderMap();
+        function initSaveButton() {
+            const btn = document.getElementById('mapSaveBtn');
+            if (!btn) return;
+            btn.addEventListener('click', saveMapFromButton);
+            if (pendingEdits.size) markMapUnsaved();
         }
 
         // ---------- Выбор типа в легенде ----------
@@ -1862,20 +1913,14 @@
             }
 
             renderMap();
+            initSaveButton();
 
-            // В хранилище карты ещё нет (или своя правка не сохранилась) — публикуем
-            if (!shared || (local && !local.saved)) saveMapSoon();
-
-            setInterval(pollMapStore, MAP_POLL_MS);
-            // Вернулись на вкладку — сразу проверяем, не изменилось ли что-то
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') pollMapStore();
-            });
+            // Черновик из прошлой сессии ещё не в хранилище — подсказываем кнопкой
+            if (local && !local.saved) markMapUnsaved();
         }
 
         bootMap();
 
-        window.addEventListener('pagehide', flushMapSave);
 
         function selectHex(hexEl, terrain, r, c) {
             playSound('hex');
