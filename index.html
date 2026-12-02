@@ -340,6 +340,22 @@
 
         .map-save-btn[disabled] { cursor: default; opacity: 0.75; }
 
+        /* Строка под кнопкой: что именно произошло при сохранении */
+        .map-save-status {
+            margin: -8px 0 14px;
+            padding: 8px 10px;
+            font-family: 'VT323', monospace;
+            font-size: 16px;
+            line-height: 1.25;
+            color: #cfc9b0;
+            background: #111;
+            border-left: 3px solid var(--border-color);
+            word-break: break-word;
+        }
+
+        .map-save-status.ok { border-left-color: #5fbf5f; color: #b6e6b6; }
+        .map-save-status.fail { border-left-color: #d04040; color: #ffb3b3; }
+
         @media (max-width: 520px) {
             .map-save-btn { font-size: 17px; padding: 10px 8px; }
         }
@@ -1315,6 +1331,7 @@
                             title="Записать текущую карту в общее хранилище">
                         <span class="map-save-btn-label">💾 Сохранить изменения на карте</span>
                     </button>
+                    <div class="map-save-status" id="mapSaveStatus" hidden></div>
                     <div class="legend-list" id="legendList">
                         <button type="button" class="legend-item" data-terrain="swamp">
                             <div class="legend-hex"><img src="Hexes/swamp.webp" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
@@ -1680,6 +1697,8 @@
             return validMap(m) ? m : null;
         }
 
+        let lastSaveError = '';
+
         async function saveMapToStore(codes) {
             const data = { v: 1, rows: MAP_ROWS, cols: MAP_COLS, codes: codes };
             const base = { headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
@@ -1696,6 +1715,9 @@
                 throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
             }
             if (res.ok) return true;
+            let why = 'PATCH ' + res.status;
+            try { why += ' ' + (await res.text()).slice(0, 80); } catch (e) {}
+            lastSaveError = why;
 
             // PATCH не принят — пробуем PUT, он перезаписывает запись целиком
             let res2;
@@ -1708,7 +1730,9 @@
                 throw new Error('сеть недоступна (' + (e && e.message ? e.message : e) + ')');
             }
             if (res2.ok) return true;
-            throw new Error('хранилище ответило ' + res.status + ' / ' + res2.status);
+            let why2 = 'PUT ' + res2.status;
+            try { why2 += ' ' + (await res2.text()).slice(0, 80); } catch (e) {}
+            throw new Error(lastSaveError + '; ' + why2);
         }
 
         // ---------- Резервная копия на своём сервере (если рядом есть PHP) ----------
@@ -1823,11 +1847,20 @@
         let mapSaving = false;
         let saveResetTimer = null;
 
+        function setSaveStatus(text, kind) {
+            const el = document.getElementById('mapSaveStatus');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'map-save-status' + (kind ? ' ' + kind : '');
+            el.hidden = !text;
+        }
+
         function markMapUnsaved() {
             const btn = document.getElementById('mapSaveBtn');
             if (!btn) return;
             btn.classList.remove('ok', 'fail');
             btn.title = 'Есть несохранённые изменения — нажмите, чтобы записать карту';
+            setSaveStatus('Есть несохранённые изменения — нажмите кнопку, чтобы записать карту.', '');
         }
 
         // Подсветка рамки кнопки: зелёная при успехе, красная при ошибке.
@@ -1842,6 +1875,10 @@
             btn.title = ok
                 ? 'Карта сохранена в общем хранилище'
                 : 'Сохранить не удалось' + (reason ? ': ' + reason : ' — проверьте связь');
+            setSaveStatus(
+                ok ? 'Сохранено: карта записана в общее хранилище.'
+                   : 'Не сохранено: ' + (reason || 'неизвестная ошибка'),
+                ok ? 'ok' : 'fail');
             saveResetTimer = setTimeout(() => {
                 btn.classList.remove('ok', 'fail');
                 saveResetTimer = null;
