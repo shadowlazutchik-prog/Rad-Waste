@@ -393,6 +393,29 @@
             padding-left: 8px;
         }
 
+        /* Счётчик плиток внутри типа — появляется у выбранного типа */
+        .legend-variant {
+            position: absolute;
+            right: -4px;
+            bottom: -3px;
+            min-width: 20px;
+            padding: 0 4px;
+            border-radius: 3px;
+            background: var(--bg-panel, #1b1a14);
+            border: 1px solid var(--text-main);
+            color: var(--text-main);
+            font-size: 13px;
+            line-height: 17px;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .map-info-art {
+            color: #8d876f;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
         .legend-item .legend-text span {
             color: #8d876f;
             font-size: 15px;
@@ -408,6 +431,7 @@
 
         /* Мини-гекс с иллюстрацией местности в легенде */
         .legend-hex {
+            position: relative;
             width: 40px;
             height: 46px;
             flex-shrink: 0;
@@ -1334,35 +1358,37 @@
                     <div class="map-save-status" id="mapSaveStatus" hidden></div>
                     <div class="legend-list" id="legendList">
                         <button type="button" class="legend-item" data-terrain="swamp">
-                            <div class="legend-hex"><img src="Hexes/swamp.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/swamp.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Болото <span>(Топь, радиация)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="mountain">
-                            <div class="legend-hex"><img src="Hexes/mountain.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/mountain.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Горы <span>(Непроходимо)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="junkyard">
-                            <div class="legend-hex"><img src="Hexes/junkyard.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/junkyard.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Свалка <span>(Лут, опасность)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="ruins">
-                            <div class="legend-hex"><img src="Hexes/ruins.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/ruins.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Остов города <span>(Укрытие)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="base">
-                            <div class="legend-hex"><img src="Hexes/base.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/base.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Заброшенная база <span>(Секреты)</span></div>
                         </button>
-                        <button type="button" class="legend-item" data-terrain="desert">
-                            <div class="legend-hex"><img src="Hexes/desert.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                        <button type="button" class="legend-item" data-terrain="desert"
+                                title="Повторный клик листает плитки пустыни">
+                            <div class="legend-hex"><img src="Hexes/desert.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'">
+                                <span class="legend-variant" hidden></span></div>
                             <div class="legend-text">Пустыня <span>(Жара, открытая местность)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="toxic">
-                            <div class="legend-hex"><img src="Hexes/toxic.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/toxic.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Токсичное озеро <span>(Урон)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="rad">
-                            <div class="legend-hex"><img src="Hexes/rad.webp?v=3" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/rad.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Радиационная зона <span>(Мутации)</span></div>
                         </button>
                     </div>
@@ -1624,11 +1650,43 @@
         // Иллюстрированные гексы лежат в папке Hexes/<тип>.webp
         // ?v= — метка версии арта: правим плитку → поднимаем цифру, и браузеры
         // не показывают старую картинку из кэша.
-        const HEX_ART_VERSION = '3';
-        function hexArt(terrain) {
-            const fb = String(emojis[terrain] || '❔').replace(/'/g, '&#39;');
-            return `<img src="Hexes/${terrain}.webp?v=${HEX_ART_VERSION}" alt="" draggable="false" loading="lazy"
-                onerror="this.outerHTML='<span class=\\'hex-fallback\\'>${fb}</span>'">`;
+        const HEX_ART_VERSION = '4';
+
+        // У типа могут быть дополнительные плитки. Первая (index 0) — основная,
+        // остальные лежат в Hexes/<арт>-<n>.webp и листаются повторным кликом
+        // по кнопке типа в меню.
+        const HEX_ART_VARIANTS = {
+            desert: [
+                { art: 'desert' },          // обычная пустыня
+                { art: 'road-1' },          // дорога запад — восток
+                { art: 'road-2' },          // дорога северо-запад — юго-восток
+                { art: 'road-3' },          // дорога северо-восток — юго-запад
+                { art: 'road-skeleton' },   // скелет у дороги
+                { art: 'road-cactus' },     // кактусы у дороги
+                { art: 'road-camp' },       // рваная палатка и костровище
+                { art: 'road-hut' },        // заброшенная лачуга
+                { art: 'road-graves' },     // могилы у дороги
+                { art: 'desert-car' },      // остов автомобиля
+                { art: 'desert-turbine' }   // сломанный ветряк
+            ]
+        };
+
+        // Сколько вариантов у типа (минимум один — основной арт)
+        function artCount(terrain) {
+            const list = HEX_ART_VARIANTS[terrain];
+            return list && list.length ? list.length : 1;
+        }
+
+        function artFile(terrain, variant) {
+            const list = HEX_ART_VARIANTS[terrain];
+            const v = Math.max(0, Math.min(variant || 0, artCount(terrain) - 1));
+            return (list && list[v] && list[v].art) || terrain;
+        }
+
+        function hexArt(terrain, variant) {
+            const fb = String(emojis[terrain] || '\u2754').replace(/'/g, '&#39;');
+            return `<img src="Hexes/${artFile(terrain, variant)}.webp?v=${HEX_ART_VERSION}" alt="" draggable="false" loading="lazy"
+                onerror="this.outerHTML='<span class=\'hex-fallback\'>${fb}</span>'">`;
         }
 
         const MAP_ROWS = 7, MAP_COLS = 10;
@@ -1648,6 +1706,7 @@
 
         // Выбранный тип: клик по легенде задаёт его, клик по гексу — применяет
         let brushTerrain = null;
+        let brushVariant = 0;   // какая плитка типа сейчас «в руке»
 
         // Что именно поменял этот браузер и ещё не отправлено в хранилище.
         // Перед записью накладываем эти правки на свежую карту из хранилища,
@@ -1657,31 +1716,66 @@
         // ---------- Коды карты ----------
         // Внешний файл хранит строку вида "12345678…": один символ base-36 на гекс,
         // где 1 — первый тип из terrains, 2 — второй и т.д. (0 и 9 не используются).
+        //
+        // Второй символ (после точки) — вариант арта внутри типа, тоже base-36:
+        // "0" — основной арт (Hexes/<тип>.webp), "1", "2"… — дополнительные
+        // (Hexes/<тип>-<номер>.webp). Пока вариантов нет, второй символ не пишется,
+        // поэтому старые карты и прежний формат читаются без изменений.
         function mapToCodes() {
             return mapToCodesOf(mapState);
         }
 
         function mapToCodesOf(list) {
-            return list.map(t => (terrains.indexOf(t) + 1).toString(36)).join('');
+            return list.map(t => terrainToken(t)).join('');
+        }
+
+        // "␣1" = базовый арт пустыни, "2.1" = первый вариант, "2.a" = десятый
+        function terrainToken(t) {
+            if (typeof t === 'string') t = terrainSplit(t);
+            const base = (terrains.indexOf(t.terrain) + 1).toString(36);
+            const v = t.variant || 0;
+            return v > 0 ? base + '.' + v.toString(36) : base;
+        }
+
+        // Любая запись приводится к объекту {terrain, variant};
+        // старые карты хранят просто "desert", и это variant = 0.
+        function terrainSplit(t) {
+            if (t && typeof t === 'object') return { terrain: t.terrain, variant: t.variant || 0 };
+            return { terrain: t, variant: 0 };
         }
 
         function codesToMap(codes) {
             const out = [];
-            for (const ch of String(codes || '').trim()) {
+            const str = String(codes || '').trim();
+            for (let i = 0; i < str.length; i++) {
+                const ch = str[i];
+                if (ch === '.') {
+                    // вариант относится к предыдущему гексу: "2.1" = пустыня, вариант 1
+                    const v = parseInt(str[i + 1] || '0', 36);
+                    if (out.length && v > 0) {
+                        const prev = terrainSplit(out[out.length - 1]);
+                        out[out.length - 1] = { terrain: prev.terrain, variant: v };
+                    }
+                    i += 1;
+                    continue;
+                }
                 const idx = parseInt(ch, 36) - 1;
-                if (idx >= 0 && idx < terrains.length) out.push(terrains[idx]);
+                if (idx >= 0 && idx < terrains.length) out.push({ terrain: terrains[idx], variant: 0 });
             }
             return out;
         }
 
         function validMap(arr) {
             return Array.isArray(arr) && arr.length === MAP_ROWS * MAP_COLS
-                && arr.every(t => terrains.includes(t));
+                && arr.every(t => {
+                    const o = terrainSplit(t);
+                    return terrains.includes(o.terrain);
+                });
         }
 
         function randomMap() {
             return Array.from({ length: MAP_ROWS * MAP_COLS },
-                () => terrains[Math.floor(Math.random() * terrains.length)]);
+                () => ({ terrain: terrains[Math.floor(Math.random() * terrains.length)], variant: 0 }));
         }
 
         // ---------- Внешнее хранилище ----------
@@ -1815,9 +1909,10 @@
         }
 
         // ---------- Отрисовка ----------
-        function paintHex(hexEl, terrain) {
+        function paintHex(hexEl, cell) {
+            const { terrain, variant } = terrainSplit(cell);
             hexEl.className = `hex hex-${terrain}`;
-            hexEl.innerHTML = hexArt(terrain);
+            hexEl.innerHTML = hexArt(terrain, variant);
             hexEl.title = terrainNames[terrain];
         }
 
@@ -1840,19 +1935,21 @@
         }
 
         function onHexClick(hexEl, i, r, c) {
-            // Выбран тип — заменяем гекс на него
-            if (brushTerrain && mapState[i] !== brushTerrain) {
-                mapState[i] = brushTerrain;
-                pendingEdits.set(i, brushTerrain);
-                paintHex(hexEl, brushTerrain);
+            const cur = terrainSplit(mapState[i]);
+            // Выбран тип — ставим на гекс именно ту плитку, что сейчас в руке
+            const same = cur.terrain === brushTerrain && cur.variant === brushVariant;
+            if (brushTerrain && !same) {
+                mapState[i] = { terrain: brushTerrain, variant: brushVariant };
+                pendingEdits.set(i, mapState[i]);
+                paintHex(hexEl, mapState[i]);
                 selectHex(hexEl, brushTerrain, r, c); // внутри играет звук
                 // В хранилище ничего не пишем: это делает кнопка сохранения
                 storeMapLocal(false);   // черновик переживёт перезагрузку страницы
                 markMapUnsaved();
                 return;
             }
-            // Иначе (или если тип уже такой) — просто показываем сведения
-            selectHex(hexEl, mapState[i], r, c);
+            // Иначе (или если плитка уже такая) — просто показываем сведения
+            selectHex(hexEl, cur, r, c);
         }
 
         // ---------- Сохранение по кнопке ----------
@@ -1916,14 +2013,14 @@
                 const fresh = await loadMapFromStore();
                 if (fresh) {
                     merged = fresh.slice();
-                    pendingEdits.forEach((terrain, i) => { merged[i] = terrain; });
+                    pendingEdits.forEach((cell, i) => { merged[i] = cell; });
                 }
 
                 await saveMapToStore(mapToCodesOf(merged));
                 pendingEdits.clear();
                 ok = true;
 
-                if (merged.some((t, i) => t !== mapState[i])) {
+                if (merged.some((t, i) => terrainToken(t) !== terrainToken(mapState[i]))) {
                     mapState = merged;
                     renderMap();
                 }
@@ -1951,17 +2048,46 @@
         }
 
         // ---------- Выбор типа в легенде ----------
+        // Первый клик по типу берёт его в руку. Повторный клик по тому же типу
+        // листает его плитки (арт), не снимая выбор: у пустыни их одиннадцать.
+        function updateLegendPreview() {
+            document.querySelectorAll('#legendList .legend-item').forEach(b => {
+                const t = b.dataset.terrain;
+                const armed = (t === brushTerrain);
+                b.classList.toggle('armed', armed);
+                const img = b.querySelector('.legend-hex img');
+                if (!img) return;
+                const shown = armed ? brushVariant : 0;
+                const want = 'Hexes/' + artFile(t, shown) + '.webp?v=' + HEX_ART_VERSION;
+                if (img.getAttribute('src') !== want) img.setAttribute('src', want);
+                // счётчик, если у типа есть из чего выбирать
+                const counter = b.querySelector('.legend-variant');
+                if (counter) {
+                    const n = artCount(t);
+                    counter.textContent = (n > 1 && armed) ? `${brushVariant}/${n - 1}` : '';
+                    counter.hidden = !(n > 1 && armed);
+                }
+            });
+        }
+
         function initMapTools() {
             document.querySelectorAll('#legendList .legend-item').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const t = btn.dataset.terrain;
-                    brushTerrain = (brushTerrain === t) ? null : t;
-                    document.querySelectorAll('#legendList .legend-item').forEach(b =>
-                        b.classList.toggle('armed', b.dataset.terrain === brushTerrain));
+                    const n = artCount(t);
+                    if (brushTerrain === t) {
+                        // уже выбрано — берём следующую плитку этого типа
+                        brushVariant = (brushVariant + 1) % n;
+                    } else {
+                        brushTerrain = t;
+                        brushVariant = 0;
+                    }
+                    updateLegendPreview();
                     document.getElementById('hexGrid').classList.toggle('painting', !!brushTerrain);
                     playSound('tab');
                 });
             });
+            updateLegendPreview();
         }
 
         // ---------- Загрузка при старте ----------
@@ -1997,8 +2123,14 @@
             playSound('hex');
             document.querySelectorAll('.hex.selected').forEach(h => h.classList.remove('selected'));
             hexEl.classList.add('selected');
+            const cell = terrainSplit(terrain);
+            terrain = cell.terrain;   // в сведения идут имя и описание типа
+            const total = artCount(cell.terrain);
+            const artNote = total > 1
+                ? `<p class="map-info-art">Плитка ${cell.variant + 1} из ${total}.</p>`
+                : '';
             document.getElementById('mapInfo').innerHTML =
-                `<h4>СЕКТОР ${r + 1}-${c + 1}: ${terrainNames[terrain]}</h4><p>${terrainDescs[terrain]}</p>`;
+                `<h4>СЕКТОР ${r + 1}-${c + 1}: ${terrainNames[terrain]}</h4><p>${terrainDescs[terrain]}</p>${artNote}`;
         }
 
         // --- SPRITES ОРУЖИЯ: картинки из папки Weapons/<ключ>.<ext> ---
