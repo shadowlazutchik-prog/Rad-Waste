@@ -1358,37 +1358,39 @@
                     <div class="map-save-status" id="mapSaveStatus" hidden></div>
                     <div class="legend-list" id="legendList">
                         <button type="button" class="legend-item" data-terrain="swamp">
-                            <div class="legend-hex"><img src="Hexes/swamp.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/swamp.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Болото <span>(Топь, радиация)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="mountain">
-                            <div class="legend-hex"><img src="Hexes/mountain.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/mountain.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Горы <span>(Непроходимо)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="junkyard">
-                            <div class="legend-hex"><img src="Hexes/junkyard.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/junkyard.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Свалка <span>(Лут, опасность)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="ruins">
-                            <div class="legend-hex"><img src="Hexes/ruins.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/ruins.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Остов города <span>(Укрытие)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="base">
-                            <div class="legend-hex"><img src="Hexes/base.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/base.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Заброшенная база <span>(Секреты)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="desert"
                                 title="Повторный клик листает плитки пустыни">
-                            <div class="legend-hex"><img src="Hexes/desert.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'">
+                            <div class="legend-hex"><img src="Hexes/desert.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'">
                                 <span class="legend-variant" hidden></span></div>
                             <div class="legend-text">Пустыня <span>(Жара, открытая местность)</span></div>
                         </button>
-                        <button type="button" class="legend-item" data-terrain="toxic">
-                            <div class="legend-hex"><img src="Hexes/toxic.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                        <button type="button" class="legend-item" data-terrain="toxic"
+                                title="Повторный клик листает плитки озера">
+                            <div class="legend-hex"><img src="Hexes/toxic.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'">
+                                <span class="legend-variant" hidden></span></div>
                             <div class="legend-text">Токсичное озеро <span>(Урон)</span></div>
                         </button>
                         <button type="button" class="legend-item" data-terrain="rad">
-                            <div class="legend-hex"><img src="Hexes/rad.webp?v=4" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
+                            <div class="legend-hex"><img src="Hexes/rad.webp?v=5" alt="" draggable="false" loading="lazy" onerror="this.outerHTML='<span class=&quot;legend-hex-fallback&quot;></span>'"></div>
                             <div class="legend-text">Радиационная зона <span>(Мутации)</span></div>
                         </button>
                     </div>
@@ -1650,7 +1652,7 @@
         // Иллюстрированные гексы лежат в папке Hexes/<тип>.webp
         // ?v= — метка версии арта: правим плитку → поднимаем цифру, и браузеры
         // не показывают старую картинку из кэша.
-        const HEX_ART_VERSION = '4';
+        const HEX_ART_VERSION = '5';
 
         // У типа могут быть дополнительные плитки. Первая (index 0) — основная,
         // остальные лежат в Hexes/<арт>-<n>.webp и листаются повторным кликом
@@ -1668,6 +1670,19 @@
                 { art: 'road-graves' },     // могилы у дороги
                 { art: 'desert-car' },      // остов автомобиля
                 { art: 'desert-turbine' }   // сломанный ветряк
+            ],
+            toxic: [
+                { art: 'toxic' },           // обычное озеро
+                { art: 'toxic-water-6' },   // вода ко всем шести сторонам
+                { art: 'toxic-water-4a' },  // четыре стороны
+                { art: 'toxic-water-4b' },  // четыре стороны, другой набор
+                { art: 'toxic-water-3a' },  // три стороны
+                { art: 'toxic-water-3b' },  // три стороны, другой набор
+                { art: 'toxic-water-3c' },  // три стороны, третий набор
+                { art: 'toxic-skeleton' },  // скелет в воде
+                { art: 'toxic-car' },       // остов машины в воде
+                { art: 'toxic-ruin' },      // руины строения в воде
+                { art: 'toxic-pool' }       // тихая заводь
             ]
         };
 
